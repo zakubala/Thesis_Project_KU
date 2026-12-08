@@ -1,6 +1,92 @@
 # Thesis_Project_KU
 Repo containing scripts and files for conducting Z Kubala thesis project
 
+## Repository and function schematic
+
+```mermaid
+flowchart LR
+    subgraph Entry["Python entry point"]
+        TP["thesis_project.py"]
+        TP_H["hazard_choice() calls"]
+        TP_SAVE["road_save()"]
+        TP_GRAPH["build_routing_graph()"]
+        TP_HEUR["euclidean_dist()"]
+        TP --> TP_H
+        TP --> TP_SAVE
+        TP --> TP_GRAPH
+        TP --> TP_HEUR
+    end
+
+    subgraph Hazard["Hazard processing"]
+        BH["Bash_execute_hazard_type.py"]
+        HC["hazard_choice(hazard_type)"]
+        BH --> HC
+        SC["Scalgo_bbox.py"]
+        SC_BBOX["get_raster_bbox_wgs84()"]
+        SC --> SC_BBOX
+        CS["cleaning_streets.py"]
+        CS_CLEAN["clean_streets_gdf()"]
+        CS --> CS_CLEAN
+        KF["config/kinetic_static_friction.py"]
+        KF_F["get_friction()"]
+        KF --> KF_F
+    end
+
+    subgraph Data["Data and scripts"]
+        BS["Bash Scripts/"]
+        WRO_B["wroclaw_streets_bash.sh"]
+        SYR_B["syracuse_streets_bash.sh"]
+        DEM_B["dem_wroclaw_elevation.sh"]
+        BS --> WRO_B
+        BS --> SYR_B
+        BS --> DEM_B
+
+        SD["Scalgo Data/"]
+        SD_R["Wrocław water-depth TIFFs"]
+        SD --> SD_R
+
+        OUT["Output files cached/"]
+        OUT_W["Wrocław GPKG / GeoJSON"]
+        OUT_S["Syracuse GPKG / GeoJSON"]
+        OUT_C["Cleaned street data"]
+        OUT --> OUT_W
+        OUT --> OUT_S
+        OUT --> OUT_C
+    end
+
+    subgraph Visual["Visualization"]
+        VW["visual_w_o_route.py"]
+        VW_F["visualize_flood_depth_or_grade_with_streets()"]
+        VW --> VW_F
+    end
+
+    TP_H -->|"imports and calls"| HC
+    HC -->|"flood bbox"| SC_BBOX
+    HC -->|"flood or snow"| WRO_B
+    HC -->|"snow"| SYR_B
+    HC -->|"clean OSM edges"| CS_CLEAN
+    CS_CLEAN -->|"surface lookup"| KF_F
+    HC -->|"returns edges_utm and raster path"| TP_SAVE
+    SD_R -->|"samplable flood depth"| HC
+    DEM_B -->|"produces slope_pct.tif"| HC
+    WRO_B --> OUT_W
+    SYR_B --> OUT_S
+    HC -->|"reads street GPKG"| OUT_W
+    HC -->|"reads street GPKG"| OUT_S
+    TP_SAVE -->|"writes metric networks"| OUT
+    TP_GRAPH -->|"A* routing and plot"| TP
+    VW_F -.->|"standalone flood or grade visualization"| SD_R
+    VW_F -.->|"plots metric street edges"| OUT
+```
+
+### Call-flow summary
+
+- `thesis_project.py` calls `hazard_choice("snow")` and `hazard_choice("flood")`.
+- `Bash_execute_hazard_type.py::hazard_choice()` obtains the Wrocław raster bounds through `Scalgo_bbox.py::get_raster_bbox_wgs84()`, runs the relevant Bash extraction script when cached street data is absent, cleans the GeoPackage, and samples flood depth or road grade.
+- `cleaning_streets.py::clean_streets_gdf()` calls `config/kinetic_static_friction.py::get_friction()` to map OSM surface tags to static and kinetic friction coefficients.
+- `thesis_project.py::road_save()` caches metric street networks; `build_routing_graph()` creates the water-penalized NetworkX graph, and `euclidean_dist()` is used as the A* heuristic.
+- `visual_w_o_route.py::visualize_flood_depth_or_grade_with_streets()` is a separate visualization module for flood depth or road grade overlays.
+
 ## Files contained
 
 ### Bash Scripts folder
