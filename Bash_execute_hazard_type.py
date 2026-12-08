@@ -115,7 +115,7 @@ def hazard_choice(hazard_type: str):
             gdf_edges["grade"] = gdf_edges["grade_pct"] / 100.0
 
         # change to metric UTM for A* routing, not lat/lon
-        edges_utm = gdf_edges.to_crs("EPSG:32633")
+        edges_utm = gdf_edges.to_crs("EPSG:32618")
 
         return edges_utm, scalgo_raster_path
 
