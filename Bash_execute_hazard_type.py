@@ -50,8 +50,30 @@ def hazard_choice(hazard_type: str):
                 for v in raw_depths
             ]
 
-            # change to metric UTM for A* routing, not lat/lon
-            edges_utm = gdf_edges.to_crs("EPSG:32633")
+        with rasterio.open("slope_pct.tif") as src:
+            edges_native = gdf_edges.to_crs(src.crs)
+            coords = [
+                (
+                    geom.interpolate(0.5, normalized=True).x,
+                    geom.interpolate(0.5, normalized=True).y,
+                )
+                for geom in edges_native.geometry
+            ]
+            raw_slopes = [val[0] for val in src.sample(coords)]
+            nodata_val = src.nodata if src.nodata is not None else -9999.0
+
+            gdf_edges["grade_pct"] = [
+                (
+                    0.0
+                    if (np.isclose(v, nodata_val) or v < 0.0 or np.isnan(v))
+                    else float(v)
+                )
+                for v in raw_slopes
+            ]
+            gdf_edges["grade"] = gdf_edges["grade_pct"] / 100.0
+
+        # change to metric UTM for A* routing, not lat/lon
+        edges_utm = gdf_edges.to_crs("EPSG:32633")
 
         return edges_utm, scalgo_raster_path
 
@@ -70,8 +92,31 @@ def hazard_choice(hazard_type: str):
         gdf_edges = gpd.read_file(output_vector_path, layer="streets")
         gdf_edges = clean_streets_gdf(gdf_edges, hazard_type="snow")
 
+        with rasterio.open("slope_pct.tif") as src:
+            edges_native = gdf_edges.to_crs(src.crs)
+            coords = [
+                (
+                    geom.interpolate(0.5, normalized=True).x,
+                    geom.interpolate(0.5, normalized=True).y,
+                )
+                for geom in edges_native.geometry
+            ]
+            raw_slopes = [val[0] for val in src.sample(coords)]
+            nodata_val = src.nodata if src.nodata is not None else -9999.0
+
+            gdf_edges["grade_pct"] = [
+                (
+                    0.0
+                    if (np.isclose(v, nodata_val) or v < 0.0 or np.isnan(v))
+                    else float(v)
+                )
+                for v in raw_slopes
+            ]
+            gdf_edges["grade"] = gdf_edges["grade_pct"] / 100.0
+
         # change to metric UTM for A* routing, not lat/lon
         edges_utm = gdf_edges.to_crs("EPSG:32633")
+
         return edges_utm, scalgo_raster_path
 
     else:

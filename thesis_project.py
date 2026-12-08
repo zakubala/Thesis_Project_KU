@@ -18,14 +18,19 @@ edges_syr, raster_path_syr = hazard_choice("snow")
 edges_wro, raster_path_wro = hazard_choice("flood")
 
 
-# Flatten list-type columns so GDAL can write to GeoJSON cleanly
-edges_to_save = edges_utm.copy()
-for col in edges_to_save.columns:
-    if edges_to_save[col].apply(lambda x: isinstance(x, list)).any():
-        edges_to_save[col] = edges_to_save[col].astype(str)
+def road_save(edges_utm, output_vector_path):
+    # Flatten list-type columns so GDAL can write to GeoJSON cleanly
+    edges_to_save = edges_utm.copy()
+    for col in edges_to_save.columns:
+        if edges_to_save[col].apply(lambda x: isinstance(x, list)).any():
+            edges_to_save[col] = edges_to_save[col].astype(str)
 
-edges_to_save.to_file(output_vector_path, driver="GeoJSON")
-print(f"Saved metric road network to: {output_vector_path}")
+    edges_to_save.to_file(output_vector_path, driver="GeoJSON")
+    print(f"Saved metric road network to: {output_vector_path}")
+
+
+road_save(edges_wro, "Output files cached/wroclaw_streets_metric.gpkg")
+road_save(edges_syr, "Output files cached/syracuse_streets_metric.gpkg")
 
 # %% 4. Visual Verification (Cropped Overlay)
 with rasterio.open(scalgo_raster_path) as src:
