@@ -31,7 +31,6 @@ def hazard_choice(hazard_type: str):
             )
 
         gdf_edges = gpd.read_file(output_vector_path, layer="streets")
-        gdf_edges = clean_streets_gdf(gdf_edges, hazard_type="flood")
 
         with rasterio.open(scalgo_raster_path) as src:
             edges_native = gdf_edges.to_crs(src.crs)
@@ -90,7 +89,6 @@ def hazard_choice(hazard_type: str):
             )
 
         gdf_edges = gpd.read_file(output_vector_path, layer="streets")
-        gdf_edges = clean_streets_gdf(gdf_edges, hazard_type="snow")
 
         # Compute grade (slope) for each edge
         with rasterio.open("syracuse_slope_pct.tif") as src:
