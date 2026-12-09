@@ -105,3 +105,10 @@ flowchart LR
 - thesis_project.py references two scripts below to put it all together
 - cleaning_streets.py goes through and extracts important fields and aspects of the bash output needed for training.  Excludes walking paths or places cars can't drive
 - Scalgo-bbox.py is important because it takes the bounding box of scalgo raster to have an exact overlay for streets and elevation
+
+## Python dependencies
+Install the third-party Python packages used by the repository with:
+
+```bash
+python install_dependencies.py
+```
