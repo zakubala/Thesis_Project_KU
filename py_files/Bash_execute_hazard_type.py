@@ -2,8 +2,8 @@ import os
 import subprocess
 import geopandas as gpd
 import rasterio
-from Scalgo_bbox import get_raster_bbox_wgs84
-from cleaning_streets import clean_streets_gdf
+from py_files.Scalgo_bbox import get_raster_bbox_wgs84
+from py_files.cleaning_streets import clean_streets_gdf
 import numpy as np
 
 
@@ -44,13 +44,13 @@ def hazard_choice(hazard_type: str):
             gdf_edges["water_depth_m"] = [
                 (
                     0.0
-                    if (np.isclose(v, nodata_val, atol=1e4) or v < 0.0 or np.isnan(v))
+                    if (np.isclose(v, nodata_val, atol=100) or v < 0.0 or np.isnan(v))
                     else float(v)
                 )
                 for v in raw_depths
             ]
 
-        with rasterio.open("slope_pct.tif") as src:
+        with rasterio.open("wroclaw_slope_pct.tif") as src:
             edges_native = gdf_edges.to_crs(src.crs)
             coords = [
                 (
@@ -92,7 +92,8 @@ def hazard_choice(hazard_type: str):
         gdf_edges = gpd.read_file(output_vector_path, layer="streets")
         gdf_edges = clean_streets_gdf(gdf_edges, hazard_type="snow")
 
-        with rasterio.open("slope_pct.tif") as src:
+        # Compute grade (slope) for each edge
+        with rasterio.open("syracuse_slope_pct.tif") as src:
             edges_native = gdf_edges.to_crs(src.crs)
             coords = [
                 (

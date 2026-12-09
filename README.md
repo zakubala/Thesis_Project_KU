@@ -4,7 +4,7 @@ Repo containing scripts and files for conducting Z Kubala thesis project
 ## Repository and function schematic
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Entry["Python entry point"]
         TP["thesis_project.py"]
         TP_H["hazard_choice() calls"]
@@ -68,7 +68,7 @@ flowchart LR
     CS_CLEAN -->|"surface lookup"| KF_F
     HC -->|"returns edges_utm and raster path"| TP_SAVE
     SD_R -->|"samplable flood depth"| HC
-    DEM_B -->|"produces slope_pct.tif"| HC
+    DEM_B -->|"produces place-specific slope raster"| HC
     WRO_B --> OUT_W
     SYR_B --> OUT_S
     HC -->|"reads street GPKG"| OUT_W
@@ -83,6 +83,7 @@ flowchart LR
 
 - `thesis_project.py` calls `hazard_choice("snow")` and `hazard_choice("flood")`.
 - `Bash_execute_hazard_type.py::hazard_choice()` obtains the Wrocław raster bounds through `Scalgo_bbox.py::get_raster_bbox_wgs84()`, runs the relevant Bash extraction script when cached street data is absent, cleans the GeoPackage, and samples flood depth or road grade.
+- `thesis_project.py` saves city-specific metric street GeoPackages with per-road `grade_pct` and `grade` fields.
 - `cleaning_streets.py::clean_streets_gdf()` calls `config/kinetic_static_friction.py::get_friction()` to map OSM surface tags to static and kinetic friction coefficients.
 - `thesis_project.py::road_save()` caches metric street networks; `build_routing_graph()` creates the water-penalized NetworkX graph, and `euclidean_dist()` is used as the A* heuristic.
 - `visual_w_o_route.py::visualize_flood_depth_or_grade_with_streets()` is a separate visualization module for flood depth or road grade overlays.
@@ -90,7 +91,7 @@ flowchart LR
 ## Files contained
 
 ### Bash Scripts folder
-- dem_wroclaw computes elevation to used for driving grades in Wroclaw
+- `dem_elevation_bash.sh` downloads a DEM for the supplied bounds and place (`SYRACUSE` or `WROCLAW`), keeps only the place-specific percent-slope GeoTIFF, and removes the temporary DEM files. It uses EPSG:32618 (WGS 84 / UTM zone 18N) for Syracuse and EPSG:32633 (WGS 84 / UTM zone 33N) for Wrocław.
 - wroclaw_streets_bash.sh: file that retrieves street network for Wroclaw Poland
 - syracuse_streets_bash.sh: retrieves street network for Syracuse New York
 
