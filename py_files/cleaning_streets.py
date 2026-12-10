@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import geopandas as gpd
-from config.kinetic_static_friction import get_friction
+from py_files.kinetic_static_friction import get_friction
 
 
 def clean_streets_gdf(
@@ -14,10 +14,8 @@ def clean_streets_gdf(
 
     # 3. Extract tags from other_tags (GDAL hstore format)
     if "other_tags" in gdf.columns:
-        gdf["maxspeed"] = gdf["other_tags"].str.extract(r'"maxspeed"=>"([^"]+)"')
         gdf["surface"] = gdf["other_tags"].str.extract(r'"surface"=>"([^"]+)"')
     else:
-        gdf["maxspeed"] = gdf.get("maxspeed", np.nan)
         gdf["surface"] = gdf.get("surface", np.nan)
 
     # Extract numeric part even if units like "30 mph" are present
@@ -26,14 +24,9 @@ def clean_streets_gdf(
         errors="coerce",
     )
 
-    # 4. Dynamic speed fallback
     if hazard_type == "snow":
-        fallback_speed = 20.0
-    else:
-        is_residential = gdf["highway"].astype(str).str.lower().eq("residential")
-        fallback_speed = np.where(is_residential, 30.0, 50.0)
-
-    gdf["maxspeed"] = gdf["maxspeed"].fillna(pd.Series(fallback_speed, index=gdf.index))
+        # For snow, we need to convert mph to kmh because syracuse is in mph
+        gdf["maxspeed"] = gdf["maxspeed"] * 1.60934
 
     # 5. Map static and kinetic friction coefficients
     friction = gdf["surface"].apply(get_friction)
