@@ -15,14 +15,28 @@ import subprocess
 from py_files.Bash_execute_hazard_type import hazard_choice
 from py_files.cleaning_streets import clean_streets_gdf
 
-edges_syr_raw, raster_path_syr = hazard_choice("snow")
-edges_wro_raw, raster_path_wro = hazard_choice("flood")
-edges_syr_raw.to_csv("Output files cached/syracuse_streets_metric.csv", index=False)
-edges_wro_raw.to_csv("Output files cached/wroclaw_streets_metric.csv", index=False)
-edges_syr_clean = clean_streets_gdf(edges_syr_raw, hazard_type="snow")
-edges_wro_clean = clean_streets_gdf(edges_wro_raw, hazard_type="flood")
-edges_syr_clean.to_csv("Output files cached/syracuse_streets_metric_clean.csv", index=False)
-edges_wro_clean.to_csv("Output files cached/wroclaw_streets_metric_clean.csv", index=False)
+config = {
+    "hazard_type": "snow",
+    "water_threshold": 2,  # cm
+    "car_type": "standard",
+    "start_point": (51.110, 17.030),  # Wroc
+    "end_point": (51.120, 17.040),  # Wroc
+    "initial_visual": True,
+    "place": "Syracuse",
+}
+if config ["hazard_type"] == "snow":
+    edges_syr_raw, raster_path_syr = hazard_choice("snow")
+    if not os.path.exists("Output files cached/syracuse_streets_metric_raw.csv"):
+        edges_syr_raw.to_csv("Output files cached/syracuse_streets_metric_raw.csv", index=False)
+    edges_syr_clean = clean_streets_gdf(edges_syr_raw, hazard_type="snow")
+    edges_syr_clean.to_csv("Output files cached/syracuse_streets_metric_clean.csv", index=False)
+
+elif config ["hazard_type"] == "flood":
+    edges_wro_raw, raster_path_wro = hazard_choice("flood")
+    if not os.path.exists("Output files cached/wroclaw_streets_metric_raw.csv"):
+        edges_wro_raw.to_csv("Output files cached/wroclaw_streets_metric_raw.csv", index=False)
+    edges_wro_clean = clean_streets_gdf(edges_wro_raw, hazard_type="flood")
+    edges_wro_clean.to_csv("Output files cached/wroclaw_streets_metric_clean.csv", index=False)
 
 def road_save(edges_utm, output_vector_path):
     # Flatten list-type columns so GDAL can write them to GeoPackage.

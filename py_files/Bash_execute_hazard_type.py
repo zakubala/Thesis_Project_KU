@@ -21,11 +21,12 @@ def hazard_choice(hazard_type: str):
             subprocess.run(
                 [
                     "bash",
-                    "Bash Scripts/wroclaw_streets_bash.sh",
+                    "Bash Scripts/streets_bash.sh",
                     str(min_lon),
                     str(min_lat),
                     str(max_lon),
                     str(max_lat),
+                    "wroclaw"
                 ],
                 check=True,
             )
@@ -84,7 +85,7 @@ def hazard_choice(hazard_type: str):
             # min_lon, min_lat, max_lon, max_lat
             syracuse_bbox = ["-76.49", "42.77", "-75.89", "43.27"]
             subprocess.run(
-                ["bash", "Bash Scripts/syracuse_streets_bash.sh", *syracuse_bbox],
+                ["bash", "Bash Scripts/streets_bash.sh", "syracuse", *syracuse_bbox],
                 check=True,
             )
 
