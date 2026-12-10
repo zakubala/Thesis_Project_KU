@@ -45,7 +45,7 @@ osm_timestamp=no
 osm_uid=no
 osm_user=no
 osm_changeset=no
-attributes=name,highway,maxspeed,waterway,aerialway,barrier,man_made
+attributes=name,highway,maxspeed,surface
 EOF
 
 echo "1. Requesting SliceOSM extract for bbox (${MIN_LON}, ${MIN_LAT}, ${MAX_LON}, ${MAX_LAT})..."
@@ -79,7 +79,7 @@ ogr2ogr -f GPKG "$OUTPUT_GPKG" \
   --config OSM_CONFIG_FILE "$OSMCONF_FILE" \
   "$RAW_PBF" \
   lines \
-  -where "highway is not null and highway not in ('construction', 'path', 'cycleway', 'footway', 'pedestrian', 'service', 'track', 'unclassified') and maxspeed is not null" \
+  -where "highway is not null and highway not in ('construction', 'path', 'cycleway', 'footway', 'pedestrian', 'service', 'track', 'unclassified')" \
   -nln streets
 
 echo "Done! Final dataset saved to ${OUTPUT_GPKG}"

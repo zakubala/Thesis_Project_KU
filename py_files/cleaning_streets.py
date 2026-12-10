@@ -7,16 +7,7 @@ from py_files.kinetic_static_friction import get_friction
 def clean_streets_gdf(
     gdf: gpd.GeoDataFrame, hazard_type: str | None = None
 ) -> gpd.GeoDataFrame:
-    # 1. Drop non-road columns if present
-    dropcols = ["waterway", "aerialway", "barrier", "man_made", "railway"]
-    existing_dropcols = [col for col in dropcols if col in gdf.columns]
-    gdf = gdf.drop(columns=existing_dropcols)
-
-    # 3. Extract tags from other_tags (GDAL hstore format)
-    if "other_tags" in gdf.columns:
-        gdf["surface"] = gdf["other_tags"].str.extract(r'"surface"=>"([^"]+)"')
-    else:
-        gdf["surface"] = gdf.get("surface", np.nan)
+    gdf.replace(r"^\s*$", np.nan, regex=True, inplace=True)
 
     # Extract numeric part even if units like "30 mph" are present
     gdf["maxspeed"] = pd.to_numeric(
@@ -28,7 +19,17 @@ def clean_streets_gdf(
         # For snow, we need to convert mph to kmh because syracuse is in mph
         gdf["maxspeed"] = gdf["maxspeed"] * 1.60934
 
+    for group_column in ("name", "highway"):
+        missing_maxspeed = gdf["maxspeed"].isna()
+        speed_by_group = gdf.groupby(group_column)["maxspeed"].transform(
+            lambda speeds: speeds.mode().iloc[0] if not speeds.mode().empty else np.nan
+        )
+        gdf.loc[missing_maxspeed, "maxspeed"] = speed_by_group[missing_maxspeed]
+
+    gdf["maxspeed"] = gdf["maxspeed"].fillna(20)
+
     # 5. Map static and kinetic friction coefficients
+    gdf["surface"] = gdf.get("surface", np.nan)
     friction = gdf["surface"].apply(get_friction)
     gdf["mu_static"] = friction.apply(
         lambda x: x[0] if isinstance(x, (tuple, list)) else np.nan
