@@ -5,5 +5,8 @@
 			"path": "."
 		}
 	],
-	"settings": {}
+	"settings": {
+	  "python.envs.autoActivation": "environment-variable",
+  	  "python.envs.terminal.autoActivationType": "environment-variable"
+	}
 }
