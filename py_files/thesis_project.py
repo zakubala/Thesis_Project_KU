@@ -26,19 +26,14 @@ config = {
     "initial_visual": True,
     "place": "Syracuse",
 }
-if config ["hazard_type"] == "snow":
-    edges_syr_raw, raster_path_syr = hazard_choice("snow")
-    if not os.path.exists("Output files cached/syracuse_streets_metric_raw.csv"):
-        edges_syr_raw.to_csv("Output files cached/syracuse_streets_metric_raw.csv", index=False)
-    edges_syr_clean = clean_streets_gdf(edges_syr_raw, hazard_type="snow")
-    edges_syr_clean.to_csv("Output files cached/syracuse_streets_metric_clean.csv", index=False)
 
-elif config ["hazard_type"] == "flood":
-    edges_wro_raw, raster_path_wro = hazard_choice("flood")
-    if not os.path.exists("Output files cached/wroclaw_streets_metric_raw.csv"):
-        edges_wro_raw.to_csv("Output files cached/wroclaw_streets_metric_raw.csv", index=False)
-    edges_wro_clean = clean_streets_gdf(edges_wro_raw, hazard_type="flood")
-    edges_wro_clean.to_csv("Output files cached/wroclaw_streets_metric_clean.csv", index=False)
+CITY_HAZARD = {
+    "wroclaw": "flood",
+    "syracuse": "snow",
+}
+
+city = "syracuse"  # or "wroclaw"
+hazard_type = CITY_HAZARD[city]
 
 def road_save(edges_utm, output_vector_path):
     # Flatten list-type columns so GDAL can write them to GeoPackage.
@@ -50,8 +45,16 @@ def road_save(edges_utm, output_vector_path):
     edges_to_save.to_file(output_vector_path, driver="GPKG")
     print(f"Saved metric road network to: {output_vector_path}")
 
-road_save(edges_wro_clean, "Output files cached/wroclaw_streets_metric.gpkg")
-road_save(edges_syr_clean, "Output files cached/syracuse_streets_metric.gpkg")
+if hazard_type == "snow":
+  edges_raw, _ = hazard_choice("snow")
+  edges_clean = clean_streets_gdf(edges_raw, hazard_type="snow")
+  road_save(edges_clean, "Output files cached/syracuse_streets_metric.gpkg")
+  run_a_star_routing("snow", edges_clean, threshold=config["snow_threshold"])
 
-run_a_star_routing(config["hazard_type"], edges_wro_clean, threshold=config["water_threshold"])
-run_a_star_routing(config["hazard_type"], edges_syr_clean, threshold=config["snow_threshold"])  # Example threshold for snow, adjust as needed
+elif hazard_type == "flood":
+  edges_raw, _ = hazard_choice("flood")
+  edges_clean = clean_streets_gdf(edges_raw, hazard_type="flood")
+  road_save(edges_clean, "Output files cached/wroclaw_streets_metric.gpkg")
+  run_a_star_routing(
+      "flood", edges_clean, threshold=config["water_threshold"] / 100.0
+  )
