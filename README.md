@@ -1,6 +1,10 @@
 # Thesis_Project_KU
 Repo containing scripts and files for conducting Z Kubala thesis project
 
+Basically the idea is during a flooding or snowing situation, to find and predict optimal route avoiding dangerous areas or roads.  This is done by extracting Scalgo raster (for flooding) and DEM elevation file to serve as an overlay to a given bounding box.  The streets are extracted from openstreetmaps - efficiently sliced from the larger region before being cleaned as tabular data to pull out the fields of street type, surface, speed limit, linestring coordinates of that street, and anything else deemed necessary.  Then the Scalgo raster will fuse with the coordinates and the center of that street to give the water depth - implying that if a car goes down a street it cannot turn around in the middle of that street linestring until it reaches the next intersection.  Heuristic will eventually take into account the distance to end point as well as the speed limit.  The ideal process which is in progress is to develop and feature engineer this tabular data to train on standard ML, MLP, and maybe k-nodes in the regard of a specific difference between the current point node and the closest linestrings corresponding to closest streets.
+
+The core solution is to have inputs of vehicle characteristics and water depth/snow depth - to instantly predict the best route across the bounding box.  For now the snow method can be modular, but the flooding is not as Scalgo does not have a reliable API to input a bounding box and get water depth TIF file.
+
 ## Repository and function schematic
 
 ```mermaid
