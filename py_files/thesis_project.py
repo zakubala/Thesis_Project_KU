@@ -1,25 +1,12 @@
-# %% 1. Import Libraries
-import math
-import numpy as np
-import pandas as pd
-import geopandas as gpd
-import osmnx as ox
-import networkx as nx
-import rasterio
-import os
-from rasterio.windows import from_bounds
-from rasterio.plot import plotting_extent
-from shapely.geometry import Point, LineString
-import matplotlib.pyplot as plt
-import subprocess
+# %% 1. Import other referenced modules
 from py_files.A_star_graph import run_a_star_routing
 from py_files.Bash_execute_hazard_type import hazard_choice
 from py_files.cleaning_streets import clean_streets_gdf
 
 config = {
     "hazard_type": "snow",
-    "water_threshold": 2,  # cm
-    "snow_threshold": 10,  # percentage
+    "water_threshold_cm": 2,  # cm
+    "snow_threshold_cm": 10,  # cm
     "car_type": "standard",
     "start_point": (51.110, 17.030),  # Wroc
     "end_point": (51.120, 17.040),  # Wroc
@@ -28,8 +15,8 @@ config = {
 }
 
 CITY_HAZARD = {
-    "wroclaw": "flood",
-    "syracuse": "snow",
+    "wroclaw": "flood", "water_threshold_cm": 2,  
+    "syracuse": "snow", "snow_threshold_cm": 10,
 }
 
 city = "syracuse"  # or "wroclaw"
@@ -49,12 +36,12 @@ if hazard_type == "snow":
   edges_raw, _ = hazard_choice("snow")
   edges_clean = clean_streets_gdf(edges_raw, hazard_type="snow")
   road_save(edges_clean, "Output files cached/syracuse_streets_metric.gpkg")
-  run_a_star_routing("snow", edges_clean, threshold=config["snow_threshold"])
+  run_a_star_routing("snow", edges_clean, threshold=config["snow_threshold_cm"] / 100.0)
 
 elif hazard_type == "flood":
   edges_raw, _ = hazard_choice("flood")
   edges_clean = clean_streets_gdf(edges_raw, hazard_type="flood")
   road_save(edges_clean, "Output files cached/wroclaw_streets_metric.gpkg")
   run_a_star_routing(
-      "flood", edges_clean, threshold=config["water_threshold"] / 100.0
+      "flood", edges_clean, threshold=config["water_threshold_cm"] / 100.0
   )

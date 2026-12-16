@@ -7,7 +7,7 @@ from py_files.cleaning_streets import clean_streets_gdf
 import numpy as np
 
 
-def hazard_choice(hazard_type: str):
+def hazard_choice(hazard_type):
     if hazard_type == "flood":
         scalgo_raster_path = (
             "Scalgo Data/Terrain_Buildings_Wrocław_Water_depth_Rain=7_24_m.tif"
@@ -62,7 +62,7 @@ def hazard_choice(hazard_type: str):
             raw_slopes = [val[0] for val in src.sample(coords)]
             nodata_val = src.nodata if src.nodata is not None else -9999.0
 
-            gdf_edges["grade_pct"] = [
+            gdf_edges["grade_pct_forward"] = [
                 (
                     0.0
                     if (np.isclose(v, nodata_val) or v < 0.0 or np.isnan(v))
@@ -70,7 +70,9 @@ def hazard_choice(hazard_type: str):
                 )
                 for v in raw_slopes
             ]
-            gdf_edges["grade"] = gdf_edges["grade_pct"] / 100.0
+            gdf_edges["grade_pct_reverse"] = -gdf_edges["grade_pct_forward"]
+
+            gdf_edges["linestring_reverse"] = gdf_edges["geometry"].apply(lambda geom: geom.reverse())
 
         # change to metric UTM for A* routing, not lat/lon
         edges_utm = gdf_edges.to_crs("EPSG:32633")
@@ -104,7 +106,7 @@ def hazard_choice(hazard_type: str):
             raw_slopes = [val[0] for val in src.sample(coords)]
             nodata_val = src.nodata if src.nodata is not None else -9999.0
 
-            gdf_edges["grade_pct"] = [
+            gdf_edges["grade_pct_forward"] = [
                 (
                     0.0
                     if (np.isclose(v, nodata_val) or v < 0.0 or np.isnan(v))
@@ -112,7 +114,9 @@ def hazard_choice(hazard_type: str):
                 )
                 for v in raw_slopes
             ]
-            gdf_edges["grade"] = gdf_edges["grade_pct"] / 100.0
+            gdf_edges["grade_pct_reverse"] = -gdf_edges["grade_pct_forward"]
+
+            gdf_edges["linestring_reverse"] = gdf_edges["geometry"].apply(lambda geom: geom.reverse())
 
         # change to metric UTM for A* routing, not lat/lon
         edges_utm = gdf_edges.to_crs("EPSG:32618")
