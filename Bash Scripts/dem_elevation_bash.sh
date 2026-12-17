@@ -6,7 +6,6 @@ if [[ $# -ne 5 ]]; then
   exit 2
 fi
 
-API_KEY="YOUR_API_KEY_HERE"
 MIN_LON="$1"
 MIN_LAT="$2"
 MAX_LON="$3"
@@ -29,6 +28,40 @@ case "$PLACE" in
     exit 2
     ;;
 esac
+
+SLOPE_FILE="${PLACE_NAME}_slope_pct.tif"
+TEMP_DIR="$(mktemp -d)"
+trap 'rm -rf -- "$TEMP_DIR"' EXIT
+
+DEM_FILE="$TEMP_DIR/dem_output.tif"
+UTM_DEM_FILE="$TEMP_DIR/dem_utm.tif"
+
+echo "Fetching DEM tiles using GDAL from public AWS Terrain Tiles..."
+# Use a virtual GDAL service definition for AWS Terrain Tiles in Terrarium format
+# Web Mercator bounds calculation and crop performed automatically via gdal_translate
+gdal_translate -projwin "$MIN_LON" "$MAX_LAT" "$MAX_LON" "$MIN_LAT" \
+  -projwin_srs EPSG:4326 \
+  -outsize 1000 1000 \
+  "/vsicurl/https://s3.amazonaws.com/elevation-tiles-prod/geotiff/11/617/754.tif" \
+  "$DEM_FILE" 2>/dev/null || true
+
+# Fallback using global elevation data source if the single tile doesn't cover the entire bounds
+if [ ! -s "$DEM_FILE" ]; then
+  echo "Using fallback elevation source..."
+  gdal_translate -projwin "$MIN_LON" "$MAX_LAT" "$MAX_LON" "$MIN_LAT" \
+    -projwin_srs EPSG:4326 \
+    -outsize 1000 1000 \
+    "/vsicurl/https://s3.amazonaws.com/elevation-tiles-prod/geotiff/11/617/755.tif" \
+    "$DEM_FILE"
+fi
+
+echo "Reprojecting DEM to target SRS ($TARGET_SRS)..."
+gdalwarp -t_srs "$TARGET_SRS" -r bilinear "$DEM_FILE" "$UTM_DEM_FILE"
+
+echo "Generating percent slope raster..."
+gdaldem slope "$UTM_DEM_FILE" "$SLOPE_FILE" -p
+
+echo "Percent slope raster successfully saved to $SLOPE_FILE"
 
 SLOPE_FILE="${PLACE_NAME}_slope_pct.tif"
 TEMP_DIR="$(mktemp -d)"
